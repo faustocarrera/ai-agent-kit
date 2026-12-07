@@ -126,3 +126,7 @@ claude plugin validate .                  # manifests
 python3 -m unittest discover tests        # metrics.py
 claude --plugin-dir .                     # try the plugin without installing it
 ```
+
+## License
+
+[MIT](LICENSE)

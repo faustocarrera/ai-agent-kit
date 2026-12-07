@@ -8,5 +8,13 @@
   },
   "homepage": "https://github.com/faustocarrera/skill-calibrate",
   "repository": "https://github.com/faustocarrera/skill-calibrate",
-  "keywords": ["skills", "sub-agents", "review", "calibration", "prompt-engineering"]
+  "keywords": [
+    "skills",
+    "sub-agents",
+    "review",
+    "calibration",
+    "prompt-engineering"
+  ],
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png"
 }
