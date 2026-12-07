@@ -1,0 +1,17 @@
+{
+  "name": "skill-calibrate",
+  "description": "Calibrate Claude Code skills, sub-agents and commands.",
+  "owner": {
+    "name": "faustocarrera",
+    "url": "https://github.com/faustocarrera"
+  },
+  "plugins": [
+    {
+      "name": "skill-calibrate",
+      "source": "./",
+      "description": "Calibrates a skill, sub-agent or command and compares it with its previous calibration.",
+      "version": "0.1.0",
+      "category": "development"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "skill-calibrate",
+  "version": "0.1.0",
+  "description": "Calibrates a Claude Code skill, sub-agent or command: documents it step by step, checks its claims, finds contradictions and redundant instructions, proposes exact changes, and compares each calibration with the previous one.",
+  "author": {
+    "name": "faustocarrera",
+    "url": "https://github.com/faustocarrera"
+  },
+  "homepage": "https://github.com/faustocarrera/skill-calibrate",
+  "repository": "https://github.com/faustocarrera/skill-calibrate",
+  "keywords": ["skills", "sub-agents", "review", "calibration", "prompt-engineering"]
+}
