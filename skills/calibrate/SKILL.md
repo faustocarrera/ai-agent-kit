@@ -24,7 +24,7 @@ $ARGUMENTS
 ```
 
 ```
-/skill-calibrate:calibrate <name|path> [compare=<calibration path>|none] [force]
+/ai-agent-kit:calibrate <name|path> [compare=<calibration path>|none] [force]
 ```
 
 - **`<name|path>`** (required): the name of a skill, a sub-agent or a command, or the path to its
@@ -43,12 +43,12 @@ $ARGUMENTS
 ### Usage examples
 
 ```
-/skill-calibrate:calibrate release-notes
-/skill-calibrate:calibrate code-reviewer
-/skill-calibrate:calibrate .claude/skills/release-notes
-/skill-calibrate:calibrate release-notes compare=docs/calibrations/2026-12-02_release-notes_calibration.md
-/skill-calibrate:calibrate release-notes compare=none
-/skill-calibrate:calibrate release-notes force
+/ai-agent-kit:calibrate release-notes
+/ai-agent-kit:calibrate code-reviewer
+/ai-agent-kit:calibrate .claude/skills/release-notes
+/ai-agent-kit:calibrate release-notes compare=docs/calibrations/2026-12-02_release-notes_calibration.md
+/ai-agent-kit:calibrate release-notes compare=none
+/ai-agent-kit:calibrate release-notes force
 ```
 
 ### When the run ends without writing
@@ -173,7 +173,7 @@ removal from every file that carries it. A deletion proposes an empty replacemen
 Apply**: the changes in order; any sync step the project documents for the files changed (a copy
 of `.claude/` kept for other runtimes, a build or a generated index, as CLAUDE.md, AGENTS.md or a
 README says) with its test; the tests that cover any changed script or tool; and
-`/skill-calibrate:calibrate <name>` to record the result. Propose; never apply.
+`/ai-agent-kit:calibrate <name>` to record the result. Propose; never apply.
 
 ### Step 7: Compare with the previous calibration
 

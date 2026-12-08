@@ -1,12 +1,33 @@
-# skill-calibrate
+# ai-agent-kit
 
-A Claude Code plugin that **calibrates** a skill, a sub-agent or a command: it documents what the
-file does step by step, checks its claims against the tools and files it names, judges every
-instruction, proposes exact changes, and compares the result with the previous calibration. Every
-calibration is saved, so each change to the file leaves a comparison point.
+A Claude Code plugin with general-purpose skills: tools that are useful across projects and do not
+belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
+
+## Skills
+
+| Skill | What it does |
+| --- | --- |
+| [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
+
+## Install
 
 ```
-/skill-calibrate:calibrate release-notes
+/plugin marketplace add faustocarrera/ai-agent-kit
+/plugin install ai-agent-kit@ai-agent-kit
+```
+
+Or from a shell: `claude plugin marketplace add faustocarrera/ai-agent-kit` and
+`claude plugin install ai-agent-kit@ai-agent-kit`.
+
+## calibrate
+
+**Calibrates** a skill, a sub-agent or a command: it documents what the file does step by step,
+checks its claims against the tools and files it names, judges every instruction, proposes exact
+changes, and compares the result with the previous calibration. Every calibration is saved, so each
+change to the file leaves a comparison point.
+
+```
+/ai-agent-kit:calibrate release-notes
 ```
 
 It writes the calibration and replies with a short report (illustrative):
@@ -19,22 +40,12 @@ Points: 2 contradictions · 4 flagged for deletion · 1 should be a rule · 5 ot
 Top changes: 1. Remove the second output path (P1) · 2. ...
 ```
 
-## Install
-
-```
-/plugin marketplace add faustocarrera/skill-calibrate
-/plugin install skill-calibrate@skill-calibrate
-```
-
-Or from a shell: `claude plugin marketplace add faustocarrera/skill-calibrate` and
-`claude plugin install skill-calibrate@skill-calibrate`.
-
 Requirements: Python 3.8+ and git on `PATH`. The measuring script uses only the standard library.
 
-## Usage
+### Usage
 
 ```
-/skill-calibrate:calibrate <name|path> [compare=<calibration path>|none] [force]
+/ai-agent-kit:calibrate <name|path> [compare=<calibration path>|none] [force]
 ```
 
 | Argument | Meaning |
@@ -49,7 +60,7 @@ The skill only runs when you invoke it (`disable-model-invocation: true`). It is
 for the calibration it writes: it never edits the file it calibrates, and it only runs commands that
 just read.
 
-### Where a name is looked for
+#### Where a name is looked for
 
 | Scope | Skill | Sub-agent | Command |
 | --- | --- | --- | --- |
@@ -57,11 +68,11 @@ just read.
 | Plugin (the project has `.claude-plugin/plugin.json`) | `skills/<name>/SKILL.md` | `agents/<name>.md` | `commands/<name>.md` |
 | User | `~/.claude/skills/<name>/SKILL.md` | `~/.claude/agents/<name>.md` | `~/.claude/commands/<name>.md` |
 
-## How a run works
+### How a run works
 
 ```mermaid
 flowchart TD
-    A["/skill-calibrate:calibrate name"] --> B["scripts/metrics.py: find, measure, hash"]
+    A["/ai-agent-kit:calibrate name"] --> B["scripts/metrics.py: find, measure, hash"]
     B --> C{"Unchanged since the<br/>last calibration?"}
     C -- "yes, no force" --> X["Stop with one line"]
     C -- "no, or force" --> D["Read the file, its references, what it names,<br/>CLAUDE.md, AGENTS.md, .claude/rules"]
@@ -73,7 +84,7 @@ flowchart TD
     I --> J["Self-check, then save docs/calibrations/DATE_name_calibration.md"]
 ```
 
-### What a calibration holds
+#### What a calibration holds
 
 Every calibration follows [`skills/calibrate/references/template.md`](skills/calibrate/references/template.md),
 so two calibrations compare section by section:
@@ -94,7 +105,7 @@ so two calibrations compare section by section:
 Points keep their ID (`P1`, `P2`, ...) across calibrations, with a status: `New`, `Open`,
 `Changed` or `Resolved`.
 
-## The measuring script
+### The measuring script
 
 `skills/calibrate/scripts/metrics.py` can be run on its own, from a project root:
 

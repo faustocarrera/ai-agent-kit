@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "skill-calibrate",
+      "name": "ai-agent-kit",
       "source": "./",
-      "description": "Calibrates a skill, sub-agent or command and compares it with its previous calibration.",
+      "description": "General-purpose Claude Code skills that are not tied to a single project.",
       "version": "0.1.0",
       "category": "development"
     }
