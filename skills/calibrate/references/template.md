@@ -14,7 +14,7 @@ points:
 
 # [Name]: Calibration
 
-**Source:** [`[source path]`](../../[source path], or the plain path when it is outside the project) · **Calibrated:** [YYYY-MM-DD] at commit
+**Source:** [`[source path]`]([the source path relative to this calibration's folder], or the plain path when it is outside the project) · **Calibrated:** [YYYY-MM-DD] at commit
 `[commit]` · **Invoked as:** `[its own usage example, or the sub-agent name and who dispatches it]`
 
 [One sentence: what it is for.] This calibration describes the file as it is at that commit; the
@@ -163,4 +163,4 @@ Proposed:
 [Numbered instructions an agent can follow to make every change above: the files in order, then
 any sync step the project documents for those files and its test, then the tests that cover the
 changed scripts or tools, then `/ai-agent-kit:calibrate [name]` to record the result.
-`/ai-agent-kit:calibrate [name] apply` follows these instructions.]
+`/ai-agent-kit:calibrate apply=[this calibration's path]` follows these instructions.]

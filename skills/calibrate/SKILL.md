@@ -1,7 +1,7 @@
 ---
 name: calibrate
-description: Calibrates a skill, a sub-agent or a command. Documents it step by step (inputs, setup, steps, sub-agents, tools, gates and loops), checks its claims against the tools and files it names, finds contradictions, lists its essentials, flags instructions to delete or to move to a rules file, proposes changes with instructions to apply them, and compares the result with its previous calibration. Saves docs/calibrations/<YYYY-MM-DD>_<name>_calibration.md. A second run with `apply` makes the proposed changes, once the calibration has been reviewed. Runs only when invoked by name.
-argument-hint: "<name|path> [compare=<calibration path>|none] [force] | [<name>] apply[=<calibration path>] [only=<P-IDs>]"
+description: Calibrates a skill, a sub-agent or a command. Documents it step by step (inputs, setup, steps, sub-agents, tools, gates and loops), checks its claims against the tools and files it names, finds contradictions, lists its essentials, flags instructions to delete or to move to a rules file, proposes changes with instructions to apply them, and compares the result with its previous calibration. Asks for the folder to save it in, as <YYYY-MM-DD>_<name>_calibration.md. A second run with `apply` makes the proposed changes, once the calibration has been reviewed. Runs only when invoked by name.
+argument-hint: "<name|path> [compare=<calibration path>|none] [force] | apply[=<calibration path>] [only=<P-IDs>]"
 disable-model-invocation: true
 ---
 
@@ -22,9 +22,9 @@ It works in two runs, so the calibration can be reviewed in between:
    the run starts. Invoking it is the approval; it applies nothing the calibration does not
    propose.
 
-It asks only when it cannot tell which file is meant (no name, an unknown name, a name that matches
-more than one file); anything else missing or invalid ends the run with one line saying why, and
-nothing is written.
+It always asks where to save the calibration, and asks which file when it cannot tell (no name, an
+unknown name, a name that matches more than one file); anything else missing or invalid ends the run
+with one line saying why, and nothing is written.
 
 ## User Input
 
@@ -34,7 +34,7 @@ $ARGUMENTS
 
 ```
 /ai-agent-kit:calibrate <name|path> [compare=<calibration path>|none] [force]
-/ai-agent-kit:calibrate [<name>] apply[=<calibration path>] [only=<P-IDs>]
+/ai-agent-kit:calibrate apply[=<calibration path>] [only=<P-IDs>]
 ```
 
 - **`<name|path>`** (required): the name of a skill, a sub-agent or a command, or the path to its
@@ -44,14 +44,14 @@ $ARGUMENTS
   `~/.claude/`. Pass a path for anything else, such as a skill inside an installed plugin, or when
   a name matches more than one file.
 - **`compare=`** (optional): the earlier calibration to compare with. By default, the newest
-  `docs/calibrations/<date>_<name>_calibration*.md`. `compare=none` writes a calibration with no
+  `<date>_<name>_calibration*.md` in the folder it is saved to. `compare=none` writes a calibration with no
   comparison.
 - **`force`** (optional): calibrate even when the file is unchanged since the previous calibration.
   Use it when something it depends on changed (a script, a tool, a rule, a template, CLAUDE.md or
   AGENTS.md) and may have resolved or opened a point.
-- **`apply`** (optional): apply the changes the newest calibration of `<name>` proposes, instead of
-  calibrating. `apply=<calibration path>` applies that calibration's; `<name>` can then be left
-  out. See [Apply Flow](#apply-flow).
+- **`apply`** (optional): apply the changes a calibration proposes, instead of calibrating.
+  `apply=<calibration path>` names it; `apply` alone asks for its path. See
+  [Apply Flow](#apply-flow).
 - **`only=`** (optional, with `apply`): apply only the changes that fix these points, e.g.
   `only=P1,P4`. By default, every change in section 15.
 
@@ -61,22 +61,27 @@ $ARGUMENTS
 /ai-agent-kit:calibrate release-notes
 /ai-agent-kit:calibrate code-reviewer
 /ai-agent-kit:calibrate .claude/skills/release-notes
-/ai-agent-kit:calibrate release-notes compare=docs/calibrations/2026-12-02_release-notes_calibration.md
+/ai-agent-kit:calibrate release-notes compare=reviews/2026-12-02_release-notes_calibration.md
 /ai-agent-kit:calibrate release-notes compare=none
 /ai-agent-kit:calibrate release-notes force
-/ai-agent-kit:calibrate release-notes apply
-/ai-agent-kit:calibrate apply=docs/calibrations/2026-12-02_release-notes_calibration.md only=P1,P3
+/ai-agent-kit:calibrate apply
+/ai-agent-kit:calibrate apply=reviews/2026-12-02_release-notes_calibration.md only=P1,P3
 ```
 
-### When it asks which file
+### What it asks
 
+- **Where to save the calibration**, on every calibrate run, before step 1: a folder, from the
+  project root or absolute. There is no default. The calibrations of `<name>` already in that
+  folder are its comparison points, so the same folder each time keeps the history. Ask it together
+  with which file, when that is asked too.
+- **Which calibration to apply**, when `apply` is given without a path.
 - **No name or path:** run `"${CLAUDE_SKILL_DIR}/scripts/metrics.py" --list`, show its table, and
   ask which one to calibrate.
 - **Unknown name** (the script exits 2 with "no skill, sub-agent or command"): say so, show the
   `--list` table, and ask which one was meant.
 - **A name that matches more than one file:** show the paths from the error line and ask which one.
 
-Then continue with the chosen path as `<name|path>`.
+Then continue with the chosen folder, and the chosen path as `<name|path>`.
 
 ### When the run ends without writing
 
@@ -100,9 +105,11 @@ with `python` does not block it. If it is not executable, run it as `python3 <pa
 ### Step 1: Measure
 
 ```bash
-"${CLAUDE_SKILL_DIR}/scripts/metrics.py" <name|path> --json
+"${CLAUDE_SKILL_DIR}/scripts/metrics.py" <name|path> --json --calibrations <folder>
 "${CLAUDE_SKILL_DIR}/scripts/metrics.py" <name|path>
 ```
+
+`<folder>` is the folder the user chose to save the calibration in.
 
 The JSON gives everything the frontmatter needs and the facts the later steps start from:
 
@@ -112,8 +119,8 @@ The JSON gives everything the frontmatter needs and the facts the later steps st
 | `commit`, `sha256`, `dirty`, `in_git` | `source_commit`, `source_sha256`, `source_dirty`. With `in_git: false` there is no commit: steps 7.1 and 7.2 are skipped and say so |
 | `references` | the other files in a skill's folder, all read in step 2 |
 | `frontmatter`, `metrics` | the allowed tools, the sub-agents, skills and files it names, and the paths it names that do not exist |
-| `previous` | the newest calibration of `<name>`, with its `source_commit` and `source_sha256`; `null` when there is none |
-| `output` | the path this calibration is saved to in step 9, already numbered `_2`, `_3`, ... when today's exists |
+| `previous` | the newest calibration of `<name>` in `<folder>`, with its `source_commit` and `source_sha256`; `null` when there is none |
+| `output` | the path in `<folder>` this calibration is saved to in step 9, already numbered `_2`, `_3`, ... when today's exists |
 | `unchanged` | `true` when the file's `sha256` equals the previous calibration's |
 
 The markdown table is the **Measures** section, copied as is. With `compare=<path>`, read that
@@ -257,22 +264,20 @@ Before saving, check the calibration and fix whatever fails:
 
 ### Step 9: Save
 
-1. Write the calibration to step 1's `output` path (`docs/calibrations/<YYYY-MM-DD>_<name>_calibration.md`,
-   with `_2`, `_3`, ... before `.md` when today's exists), creating `docs/calibrations/` if needed.
+1. Write the calibration to step 1's `output` path (`<folder>/<YYYY-MM-DD>_<name>_calibration.md`,
+   with `_2`, `_3`, ... before `.md` when today's exists), creating `<folder>` if needed.
    **Never overwrite a calibration**: it is a comparison point.
 2. Reply with the path, the Measures change line, the counts of points by section and by status,
    and the top three proposed improvements. End with the next step: review the calibration (its
-   proposals can be edited or deleted), then `/ai-agent-kit:calibrate <name> apply`, or
+   proposals can be edited or deleted), then `/ai-agent-kit:calibrate apply=<path>`, with
    `only=<P-IDs>` for some of them.
 
 ## Apply Flow
 
 Run only with `apply`. It edits the files the calibration's section 15 names, and nothing else.
 
-1. **Find the calibration.** `apply=<path>` names it. Otherwise run step 1's `metrics.py <name>
-   --json` (asking which file as above when needed) and take `previous.path`; with no previous
-   calibration, say "`<name>` has no calibration yet: run `/ai-agent-kit:calibrate <name>` first"
-   and stop.
+1. **Find the calibration.** `apply=<path>` names it; with `apply` alone, ask for its path. Its
+   frontmatter gives the `name` and `source` the next steps use.
 2. **Read it** in full, then every file section 15 names. Keep the changes that fix a point in
    `only=` (all of them without it), in the order **How to Apply** gives.
 3. **Check that it still fits.** Run `metrics.py <source> --json` on the calibration's `source`.

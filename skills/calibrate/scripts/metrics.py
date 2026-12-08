@@ -6,8 +6,8 @@ Measure a skill, a sub-agent or a command, so two calibrations of it can be comp
 Finds the file by name (or takes a path), reads it from the working tree or at a git revision, and
 counts its size, its steps, its emphatic words and the sub-agents, skills and files it names. With
 `--compare REV` it prints the same measures at REV and now, side by side, with what was added and
-removed. With `--json` it also reports the newest calibration of the file under the calibrations
-folder and the path the next calibration should be written to. With `--list` it prints every
+removed. With `--json --calibrations DIR` it also reports the newest calibration of the file in
+DIR and the path the next calibration should be written to there. With `--list` it prints every
 skill, sub-agent and command it can find, so a caller can offer them when no name is given.
 
 Only reads: it never writes a file, and it runs only `git log`, `git status`, `git show` and
@@ -24,6 +24,7 @@ Where a name is looked for (every match is reported; more than one is an error):
 Usage:
     metrics.py my-skill
     metrics.py my-agent --json
+    metrics.py my-agent --json --calibrations reviews/calibrations
     metrics.py .claude/skills/my-skill            # a folder, a SKILL.md or an agent's .md
     metrics.py my-skill --at f9b6f19
     metrics.py my-skill --compare f9b6f19
@@ -58,7 +59,6 @@ PATH_TOKEN = re.compile(r"[A-Za-z0-9_.~/<>*{}$@:+=-]+")
 PLACEHOLDER = set("<>*{}$@:+=")
 FILE_NAME = re.compile(r"[\w.-]+\.(md|py|sh|json|jsonl|ya?ml|toml|txt|js|mjs|cjs|ts|rb|go|rs|"
                        r"ini|cfg|csv|html|sql)$")
-CALIBRATIONS_DIR = "docs/calibrations"
 
 # measure name -> what it counts, in the order the tables print them
 COUNTS = {
@@ -300,7 +300,7 @@ def read_source(entry: dict, revision: str | None, project: Path) -> dict:
 
 def calibrations(name: str, project: Path, folder: str) -> dict:
     "The newest calibration of `name` and the path the next one should be written to"
-    directory = project / folder
+    directory = project / Path(folder).expanduser()   # an absolute or ~ path stays as it is
     pattern = re.compile(rf"^(\d{{4}}-\d{{2}}-\d{{2}})_{re.escape(name)}_calibration(?:_(\d+))?\.md$")
     found = []
     if directory.is_dir():
@@ -384,8 +384,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--json", action="store_true", dest="as_json", help="print JSON instead of markdown")
     parser.add_argument("--list", action="store_true", dest="list_all",
                         help="list every skill, sub-agent and command it can find, and exit")
-    parser.add_argument("--calibrations", metavar="DIR", default=CALIBRATIONS_DIR,
-                        help=f"where calibrations are kept, from the project root (default {CALIBRATIONS_DIR})")
+    parser.add_argument("--calibrations", metavar="DIR",
+                        help="with --json: the folder calibrations are kept in, from the project root; "
+                             "adds the newest one and the next output path")
     return parser.parse_args(argv)
 
 
@@ -420,7 +421,8 @@ def run(args: argparse.Namespace, cwd: Path) -> str:
     result = read_source(entry, args.revision, project)
     if args.as_json:
         result["project"] = project.as_posix()
-        result.update(calibrations(entry["name"], project, args.calibrations))
+        result.update(calibrations(entry["name"], project, args.calibrations)
+                      if args.calibrations else {"previous": None, "output": None})
         previous = result["previous"]
         result["unchanged"] = bool(previous and previous["source_sha256"] == result["sha256"])
         return json.dumps(result, indent=2, ensure_ascii=False)

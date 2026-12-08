@@ -1,7 +1,7 @@
 ---
 name: unhobbling
-description: Audits a skill for structure that was added for weaker models and now costs tokens, time or quality (verification rituals, redundant reviews, reasoning scaffolds, fixed processes, narrow tools, forced delegation, distorted budgets, emphatic boosters), keeps what still earns its place, and proposes exact changes. Saves docs/unhobbling/<YYYY-MM-DD>_<name>_unhobbling.md. A second run with `apply` makes the proposed changes, once the report has been reviewed. Runs only when invoked by name.
-argument-hint: "[<name|path>] [apply[=<report path>]] [only=<finding numbers>]"
+description: Audits a skill for structure that was added for weaker models and now costs tokens, time or quality (verification rituals, redundant reviews, reasoning scaffolds, fixed processes, narrow tools, forced delegation, distorted budgets, emphatic boosters), keeps what still earns its place, and proposes exact changes. Asks for the folder to save the report in, as <YYYY-MM-DD>_<name>_unhobbling.md. A second run with `apply` makes the proposed changes, once the report has been reviewed. Runs only when invoked by name.
+argument-hint: "[<name|path>] | apply[=<report path>] [only=<finding numbers>]"
 disable-model-invocation: true
 ---
 
@@ -27,15 +27,15 @@ $ARGUMENTS
 
 ```
 /ai-agent-kit:unhobbling <name|path>
-/ai-agent-kit:unhobbling [<name>] apply[=<report path>] [only=<finding numbers>]
+/ai-agent-kit:unhobbling apply[=<report path>] [only=<finding numbers>]
 ```
 
 - **`<name|path>`**: the name of a skill, or the path to its folder or `SKILL.md`. A name is looked
   for in `.claude/skills/<name>/SKILL.md`, in `skills/<name>/SKILL.md` when the project is a plugin
   (it has `.claude-plugin/plugin.json`), and in `~/.claude/skills/<name>/SKILL.md`. Pass a path for
   anything else, such as a skill inside an installed plugin.
-- **`apply`**: apply the changes the newest report of `<name>` proposes, instead of auditing.
-  `apply=<report path>` applies that report's; `<name>` can then be left out.
+- **`apply`**: apply the changes a report proposes, instead of auditing. `apply=<report path>`
+  names it; `apply` alone asks for its path.
 - **`only=`** (with `apply`): apply only these findings, e.g. `only=1,3`. By default, every
   `remove` and `rewrite` finding; a `test first` finding is applied only when `only=` names it.
 
@@ -44,16 +44,21 @@ $ARGUMENTS
 ```
 /ai-agent-kit:unhobbling release-notes
 /ai-agent-kit:unhobbling .claude/skills/release-notes
-/ai-agent-kit:unhobbling release-notes apply
-/ai-agent-kit:unhobbling apply=docs/unhobbling/2026-12-08_release-notes_unhobbling.md only=1,4
+/ai-agent-kit:unhobbling apply
+/ai-agent-kit:unhobbling apply=reviews/2026-12-08_release-notes_unhobbling.md only=1,4
 ```
 
-### When it asks which skill
+### What it asks
 
-With no name, a name that matches no skill, or a name that matches more than one, list the skills
-found in the three places above (name and path) and ask which one to audit. Then continue with the
-chosen path. A path that does not exist, or an `apply=` report that does not exist, ends the run
-with one line saying so.
+- **Where to save the report**, on every audit run, before step 1: a folder, from the project root
+  or absolute. There is no default.
+- **Which report to apply**, when `apply` is given without a path.
+- **Which skill**, with no name, a name that matches no skill, or a name that matches more than
+  one: list the skills found in the three places above (name and path) and ask which one to audit.
+  Ask it together with the folder.
+
+A path that does not exist, or an `apply=` report that does not exist, ends the run with one line
+saying so.
 
 ## Audit Flow
 
@@ -112,22 +117,20 @@ Before saving, fix whatever fails:
 
 ### Step 6: Save
 
-1. Write `docs/unhobbling/<YYYY-MM-DD>_<name>_unhobbling.md` in the current project. When that file
+1. Write `<folder>/<YYYY-MM-DD>_<name>_unhobbling.md`, in the folder the user chose. When that file
    exists, add `_2`, `_3`, ... before `.md`: an earlier report is never overwritten, so audits can
    be compared over time.
-2. When `docs/unhobbling/` does not exist, create it with a `.gitignore` holding `*`, so the reports
-   stay out of git.
+2. When the folder does not exist, create it with a `.gitignore` holding `*`, so the reports stay
+   out of git. Never add a `.gitignore` to a folder that already exists.
 3. Reply with the report path, the counts of `remove`, `rewrite` and `test first` findings, and the
    top three. End with the next step: review the report (its proposals can be edited or deleted),
-   then `/ai-agent-kit:unhobbling <name> apply`, or `only=<numbers>` for some of them.
+   then `/ai-agent-kit:unhobbling apply=<path>`, with `only=<numbers>` for some of them.
 
 ## Apply Flow
 
 Run only with `apply`. It edits the files the report's findings name, and nothing else.
 
-1. **Find the report.** `apply=<path>` names it. Otherwise take the newest
-   `docs/unhobbling/<date>_<name>_unhobbling*.md`; with none, say "`<name>` has no report yet: run
-   `/ai-agent-kit:unhobbling <name>` first" and stop.
+1. **Find the report.** `apply=<path>` names it; with `apply` alone, ask for its path.
 2. **Read it** in full, then every file its findings name. Keep the findings `only=` names, or
    every `remove` and `rewrite` finding without it.
 3. **Apply** each one in order: replace its **Current** text with its **Proposed** text. A finding
