@@ -162,4 +162,4 @@ Proposed:
 
 [Numbered instructions an agent can follow to make every change above: the files in order, then
 any sync step the project documents for those files and its test, then the tests that cover the
-changed scripts or tools, then `/skill-calibrate:calibrate [name]` to record the result.]
+changed scripts or tools, then `/ai-agent-kit:calibrate [name]` to record the result.]
