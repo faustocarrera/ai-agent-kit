@@ -1,6 +1,6 @@
 {
-  "name": "skill-calibrate",
-  "description": "Calibrate Claude Code skills, sub-agents and commands.",
+  "name": "ai-agent-kit",
+  "description": "AI agent kit, a compilation of my AI skills",
   "owner": {
     "name": "faustocarrera",
     "url": "https://github.com/faustocarrera"
