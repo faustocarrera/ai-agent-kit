@@ -8,6 +8,10 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | Skill | What it does |
 | --- | --- |
 | [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
+| [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
+
+Both work in two runs: the first writes a report and changes nothing else; after you review it
+(and edit or delete any proposal), a second run with `apply` makes the changes.
 
 ## Install
 
@@ -46,6 +50,7 @@ Requirements: Python 3.8+ and git on `PATH`. The measuring script uses only the 
 
 ```
 /ai-agent-kit:calibrate <name|path> [compare=<calibration path>|none] [force]
+/ai-agent-kit:calibrate [<name>] apply[=<calibration path>] [only=<P-IDs>]
 ```
 
 | Argument | Meaning |
@@ -55,10 +60,19 @@ Requirements: Python 3.8+ and git on `PATH`. The measuring script uses only the 
 | `compare=<path>` | Compare with that calibration instead of the newest one |
 | `compare=none` | Write a calibration with no comparison |
 | `force` | Calibrate even when the file is unchanged since the last calibration (something it depends on changed) |
+| `apply` | Apply the changes the newest calibration of `<name>` proposes (section 15), instead of calibrating |
+| `apply=<path>` | Apply that calibration's changes; the name can be left out |
+| `only=P1,P4` | With `apply`: only the changes that fix these points |
 
-The skill only runs when you invoke it (`disable-model-invocation: true`). It is read-only except
-for the calibration it writes: it never edits the file it calibrates, and it only runs commands that
-just read.
+With no name, an unknown name, or a name that matches more than one file, it lists what it can find
+and asks which one.
+
+The skill only runs when you invoke it (`disable-model-invocation: true`). The calibrate run is
+read-only except for the calibration it writes: it never edits the file it calibrates, and it only
+runs commands that just read. The apply run edits only what the calibration's section 15 proposes,
+skips a change whose current text is no longer in its file, runs the tests **How to Apply** lists,
+and never commits or edits the calibration. Run `/ai-agent-kit:calibrate <name>` afterwards to
+record the result: the fixed points show as `Resolved`.
 
 #### Where a name is looked for
 
@@ -82,6 +96,10 @@ flowchart TD
     G --> H["Propose exact changes: section 15"]
     H --> I["Compare with the previous calibration: section 13"]
     I --> J["Self-check, then save docs/calibrations/DATE_name_calibration.md"]
+    J --> K["You review the calibration"]
+    K --> L["/ai-agent-kit:calibrate name apply"]
+    L --> M["Apply section 15, run its tests"]
+    M --> A
 ```
 
 #### What a calibration holds
@@ -115,6 +133,7 @@ metrics.py release-notes --json          # plus frontmatter, previous calibratio
 metrics.py .claude/agents/pr-reader.md   # by path
 metrics.py release-notes --at f9b6f19    # at a git revision
 metrics.py release-notes --compare f9b6f19
+metrics.py --list                        # every skill, sub-agent and command it can find
 ```
 
 | Measure | Counts |
@@ -129,6 +148,78 @@ metrics.py release-notes --compare f9b6f19
 | Paths it names that do not exist | Path-looking text with no file behind it (placeholders such as `<name>` are ignored) |
 
 Exit codes: `0` ok, `1` the file does not exist at that revision, `2` usage error.
+
+## unhobbling
+
+**Audits** a skill for structure that was added for weaker models and now costs tokens, time or
+quality, following [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/).
+A pattern match is a candidate, not a verdict: approvals, safety boundaries, order the task depends
+on and domain knowledge are kept and listed as such, and anything uncertain is marked `test first`.
+
+```
+/ai-agent-kit:unhobbling release-notes
+```
+
+It writes the report and replies (illustrative):
+
+```
+docs/unhobbling/2026-12-08_release-notes_unhobbling.md
+
+Findings: 2 remove · 3 rewrite · 1 test first
+Top: 1. "CRITICAL: double-check the output" (SKILL.md:42, Boosters) · 2. ...
+Next: review the report, then /ai-agent-kit:unhobbling release-notes apply
+```
+
+No script, no requirements: it is a prompt-only skill.
+
+### Usage
+
+```
+/ai-agent-kit:unhobbling <name|path>
+/ai-agent-kit:unhobbling [<name>] apply[=<report path>] [only=<finding numbers>]
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `<name>` | A skill in `.claude/skills/`, in `skills/` when the project is a plugin, or in `~/.claude/skills/` |
+| `<path>` | A skill folder or `SKILL.md`, for anything else (a skill inside an installed plugin) |
+| `apply` | Apply the newest report's `remove` and `rewrite` findings |
+| `apply=<path>` | Apply that report's findings; the name can be left out |
+| `only=1,3` | With `apply`: only these findings (the way to apply a `test first` one) |
+
+With no name, an unknown name, or a name that matches more than one skill, it lists the skills and
+asks which one.
+
+### How a run works
+
+```mermaid
+flowchart TD
+    A["/ai-agent-kit:unhobbling name"] --> B{"Found exactly one skill?"}
+    B -- "no" --> Q["List the skills and ask"] --> B
+    B -- "yes" --> C["Read SKILL.md, references, scripts, agents,<br/>CLAUDE.md, AGENTS.md"]
+    C --> D["Match the patterns"]
+    D --> E["Findings: remove / rewrite / test first<br/>and Kept on purpose"]
+    E --> F["Self-check, then save docs/unhobbling/DATE_name_unhobbling.md"]
+    F --> G["You review the report"]
+    G --> H["/ai-agent-kit:unhobbling name apply"]
+    H --> I["Apply the findings, report applied and skipped"]
+    I --> J["Run the report's validation prompts before and after"]
+```
+
+| Pattern | Typical signs |
+| --- | --- |
+| Verification ritual | "double-check", repeated lookups |
+| Redundant review | a reviewer after each stage or tool call |
+| Reasoning scaffold | brainstorm tags, think tool, "write out your reasoning" |
+| Fixed process | a numbered order where order does not matter |
+| Narrow tools | single-purpose or overlapping tools and scripts |
+| Forced delegation | mandatory sub-agents, fixed specialist roles |
+| Distorted resources | tight token or turn budgets, no view of time |
+| Boosters | IMPORTANT, MUST, CRITICAL, "be extra careful" |
+
+Reports follow [`skills/unhobbling/references/template.md`](skills/unhobbling/references/template.md),
+are never overwritten (`_2`, `_3`, ... on the same day), and stay out of git: the first run creates
+`docs/unhobbling/.gitignore` holding `*`.
 
 ## Development
 
