@@ -6,8 +6,9 @@ Measure a skill, a sub-agent or a command, so two calibrations of it can be comp
 Finds the file by name (or takes a path), reads it from the working tree or at a git revision, and
 counts its size, its steps, its emphatic words and the sub-agents, skills and files it names. With
 `--compare REV` it prints the same measures at REV and now, side by side, with what was added and
-removed. With `--json` it also reports the newest calibration of the file under the calibrations
-folder and the path the next calibration should be written to.
+removed. With `--json --calibrations DIR` it also reports the newest calibration of the file in
+DIR and the path the next calibration should be written to there. With `--list` it prints every
+skill, sub-agent and command it can find, so a caller can offer them when no name is given.
 
 Only reads: it never writes a file, and it runs only `git log`, `git status`, `git show` and
 `git rev-parse`. Standard library only.
@@ -23,12 +24,14 @@ Where a name is looked for (every match is reported; more than one is an error):
 Usage:
     metrics.py my-skill
     metrics.py my-agent --json
+    metrics.py my-agent --json --calibrations reviews/calibrations
     metrics.py .claude/skills/my-skill            # a folder, a SKILL.md or an agent's .md
     metrics.py my-skill --at f9b6f19
     metrics.py my-skill --compare f9b6f19
+    metrics.py --list                             # every skill, sub-agent and command it can find
 
-Exit codes: 0 ok, 1 the file does not exist at that revision, 2 usage error (unknown or ambiguous
-name, --at with --compare, a revision outside git).
+Exit codes: 0 ok, 1 the file does not exist at that revision, 2 usage error (no name, an unknown or
+ambiguous name, --at with --compare, a revision outside git).
 """
 from __future__ import annotations
 
@@ -56,7 +59,6 @@ PATH_TOKEN = re.compile(r"[A-Za-z0-9_.~/<>*{}$@:+=-]+")
 PLACEHOLDER = set("<>*{}$@:+=")
 FILE_NAME = re.compile(r"[\w.-]+\.(md|py|sh|json|jsonl|ya?ml|toml|txt|js|mjs|cjs|ts|rb|go|rs|"
                        r"ini|cfg|csv|html|sql)$")
-CALIBRATIONS_DIR = "docs/calibrations"
 
 # measure name -> what it counts, in the order the tables print them
 COUNTS = {
@@ -111,14 +113,22 @@ def bases(project: Path) -> list[tuple[str, Path]]:
     return found
 
 
+def inventory(project: Path) -> list[dict]:
+    "Every skill, sub-agent and command visible from the project, with its scope and file"
+    found = []
+    for scope, base in bases(project):
+        for kind, pattern in LAYOUT:
+            for path in sorted(base.glob(pattern.format("*"))):
+                name = path.parent.name if kind == "skill" else path.stem
+                found.append({"name": name, "kind": kind, "scope": scope, "file": path.resolve()})
+    return found
+
+
 def catalog(project: Path) -> dict[str, list[str]]:
     "Every sub-agent and every skill or command name visible from the project"
-    agents, skills = set(), set()
-    for _, base in bases(project):
-        agents |= {p.stem for p in (base / "agents").glob("*.md")}
-        skills |= {p.parent.name for p in (base / "skills").glob("*/SKILL.md")}
-        skills |= {p.stem for p in (base / "commands").glob("*.md")}
-    return {"agents": sorted(agents), "skills": sorted(skills)}
+    entries = inventory(project)
+    return {"agents": sorted({e["name"] for e in entries if e["kind"] == "sub-agent"}),
+            "skills": sorted({e["name"] for e in entries if e["kind"] != "sub-agent"})}
 
 
 def locate(target: str, project: Path) -> list[dict]:
@@ -290,7 +300,7 @@ def read_source(entry: dict, revision: str | None, project: Path) -> dict:
 
 def calibrations(name: str, project: Path, folder: str) -> dict:
     "The newest calibration of `name` and the path the next one should be written to"
-    directory = project / folder
+    directory = project / Path(folder).expanduser()   # an absolute or ~ path stays as it is
     pattern = re.compile(rf"^(\d{{4}}-\d{{2}}-\d{{2}})_{re.escape(name)}_calibration(?:_(\d+))?\.md$")
     found = []
     if directory.is_dir():
@@ -328,6 +338,15 @@ def render(result: dict) -> str:
     return "\n".join(lines)
 
 
+def render_inventory(entries: list[dict]) -> str:
+    "The skills, sub-agents and commands found, as a markdown table"
+    if not entries:
+        return "No skill, sub-agent or command found."
+    lines = ["| Name | Kind | Scope | Path |", "| --- | --- | --- | --- |"]
+    lines += [f"| {e['name']} | {e['kind']} | {e['scope']} | `{e['path']}` |" for e in entries]
+    return "\n".join(lines)
+
+
 def render_comparison(before: dict, after: dict) -> str:
     "Two revisions' measures side by side, with the names added and removed"
     b, a = before["metrics"], after["metrics"]
@@ -359,17 +378,26 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="metrics.py",
         description="Measure a skill, sub-agent or command: a name, or a path to its file or folder.")
-    parser.add_argument("target", help="a skill, sub-agent or command name, or a path")
+    parser.add_argument("target", nargs="?", help="a skill, sub-agent or command name, or a path")
     parser.add_argument("--at", metavar="REV", dest="revision", help="measure the file at a git revision")
     parser.add_argument("--compare", metavar="REV", help="compare the file at REV with the working tree")
     parser.add_argument("--json", action="store_true", dest="as_json", help="print JSON instead of markdown")
-    parser.add_argument("--calibrations", metavar="DIR", default=CALIBRATIONS_DIR,
-                        help=f"where calibrations are kept, from the project root (default {CALIBRATIONS_DIR})")
+    parser.add_argument("--list", action="store_true", dest="list_all",
+                        help="list every skill, sub-agent and command it can find, and exit")
+    parser.add_argument("--calibrations", metavar="DIR",
+                        help="with --json: the folder calibrations are kept in, from the project root; "
+                             "adds the newest one and the next output path")
     return parser.parse_args(argv)
 
 
 def run(args: argparse.Namespace, cwd: Path) -> str:
     project = project_root(cwd)
+    if args.list_all:
+        entries = [{**{k: e[k] for k in ("name", "kind", "scope")},
+                    "path": display(e["file"], project, Path.home())} for e in inventory(project)]
+        return json.dumps(entries, indent=2) if args.as_json else render_inventory(entries)
+    if not args.target:
+        raise UsageError("give a skill, sub-agent or command name or path, or --list")
     if args.revision and args.compare:
         raise UsageError("--at and --compare cannot be combined")
     matches = locate(args.target, project)
@@ -377,7 +405,8 @@ def run(args: argparse.Namespace, cwd: Path) -> str:
         known = catalog(project)
         available = ", ".join(sorted(set(known["agents"] + known["skills"]))) or "none"
         raise UsageError(f"no skill, sub-agent or command {args.target!r} "
-                         f"(available: {available}); pass a path to calibrate another file")
+                         f"(available: {available}); pass a path to calibrate another file, "
+                         "or --list to see where each one is")
     if len(matches) > 1:
         listed = "; ".join(f"{m['kind']} {display(m['file'], project, Path.home())}"
                            for m in matches)
@@ -392,7 +421,8 @@ def run(args: argparse.Namespace, cwd: Path) -> str:
     result = read_source(entry, args.revision, project)
     if args.as_json:
         result["project"] = project.as_posix()
-        result.update(calibrations(entry["name"], project, args.calibrations))
+        result.update(calibrations(entry["name"], project, args.calibrations)
+                      if args.calibrations else {"previous": None, "output": None})
         previous = result["previous"]
         result["unchanged"] = bool(previous and previous["source_sha256"] == result["sha256"])
         return json.dumps(result, indent=2, ensure_ascii=False)

@@ -10,7 +10,7 @@
       "name": "ai-agent-kit",
       "source": "./",
       "description": "General-purpose Claude Code skills that are not tied to a single project.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development"
     }
   ]

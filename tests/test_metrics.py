@@ -117,9 +117,37 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("matches more than one file", done.stderr)
 
+    def test_lists_everything_it_can_find(self):
+        write(self.home / ".claude/commands/deploy.md", "---\nname: deploy\n---\n")
+        done = self.run_script("--list", "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout), [
+            {"name": "changelog-format", "kind": "skill", "scope": "project",
+             "path": ".claude/skills/changelog-format/SKILL.md"},
+            {"name": "release-notes", "kind": "skill", "scope": "project",
+             "path": ".claude/skills/release-notes/SKILL.md"},
+            {"name": "pr-reader", "kind": "sub-agent", "scope": "project",
+             "path": ".claude/agents/pr-reader.md"},
+            {"name": "deploy", "kind": "command", "scope": "user",
+             "path": "~/.claude/commands/deploy.md"},
+        ])
+        table = self.run_script("--list").stdout
+        self.assertIn("| pr-reader | sub-agent | project | `.claude/agents/pr-reader.md` |", table)
+
+    def test_no_name_is_a_usage_error(self):
+        done = self.run_script()
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("--list", done.stderr)
+
+    def test_no_calibrations_folder_means_no_previous_or_output(self):
+        write(self.project / "docs/calibrations/2026-01-01_release-notes_calibration.md", "---\n---\n")
+        result = self.measure("release-notes")
+        self.assertEqual((result["previous"], result["output"], result["unchanged"]),
+                         (None, None, False))
+
     def test_previous_calibration_and_next_output(self):
         today = date.today().isoformat()
-        first = self.measure("release-notes")
+        first = self.measure("release-notes", "--calibrations", "docs/calibrations")
         self.assertIsNone(first["previous"])
         self.assertEqual(first["output"], f"docs/calibrations/{today}_release-notes_calibration.md")
         calibration = (f"---\nname: release-notes\nsource_commit: {first['commit']}\n"
@@ -127,7 +155,7 @@ class MetricsTest(unittest.TestCase):
         write(self.project / f"docs/calibrations/2026-01-01_release-notes_calibration.md", "---\n---\n")
         write(self.project / f"docs/calibrations/{today}_release-notes_calibration.md", calibration)
         write(self.project / f"docs/calibrations/{today}_release-notes-v2_calibration.md", "x")
-        second = self.measure("release-notes")
+        second = self.measure("release-notes", "--calibrations", "docs/calibrations")
         self.assertEqual(second["previous"]["path"],
                          f"docs/calibrations/{today}_release-notes_calibration.md")
         self.assertTrue(second["unchanged"])
