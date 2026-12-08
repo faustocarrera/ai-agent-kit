@@ -117,12 +117,10 @@ Before saving, fix whatever fails:
 
 ### Step 6: Save
 
-1. Write `<folder>/<YYYY-MM-DD>_<name>_unhobbling.md`, in the folder the user chose. When that file
-   exists, add `_2`, `_3`, ... before `.md`: an earlier report is never overwritten, so audits can
-   be compared over time.
-2. When the folder does not exist, create it with a `.gitignore` holding `*`, so the reports stay
-   out of git. Never add a `.gitignore` to a folder that already exists.
-3. Reply with the report path, the counts of `remove`, `rewrite` and `test first` findings, and the
+1. Write `<folder>/<YYYY-MM-DD>_<name>_unhobbling.md`, in the folder the user chose, creating the
+   folder if needed. When that file exists, add `_2`, `_3`, ... before `.md`: an earlier report is
+   never overwritten, so audits can be compared over time.
+2. Reply with the report path, the counts of `remove`, `rewrite` and `test first` findings, and the
    top three. End with the next step: review the report (its proposals can be edited or deleted),
    then `/ai-agent-kit:unhobbling apply=<path>`, with `only=<numbers>` for some of them.
 

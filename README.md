@@ -225,8 +225,7 @@ flowchart TD
 | Boosters | IMPORTANT, MUST, CRITICAL, "be extra careful" |
 
 Reports follow [`skills/unhobbling/references/template.md`](skills/unhobbling/references/template.md),
-are never overwritten (`_2`, `_3`, ... on the same day), and stay out of git: when the run creates
-the folder, it adds a `.gitignore` holding `*` to it. A folder that already exists is left as it is.
+and are never overwritten (`_2`, `_3`, ... on the same day).
 
 ## Development
 
