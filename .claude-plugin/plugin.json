@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "AI agent kit, a compilation of my AI skills",
   "author": {
     "name": "faustocarrera",
@@ -15,7 +15,8 @@
     "calibration",
     "unhobbling",
     "audit",
-    "prompt-engineering"
+    "prompt-engineering",
+    "claude-md"
   ],
   "license": "MIT",
   "icon": "./.claude-plugin/icon.png"
