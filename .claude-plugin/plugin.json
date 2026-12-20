@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-kit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "AI agent kit, a compilation of my AI skills",
   "author": {
     "name": "faustocarrera",
@@ -18,7 +18,9 @@
     "prompt-engineering",
     "claude-md",
     "discovery",
-    "onboarding"
+    "onboarding",
+    "writing",
+    "plain-english"
   ],
   "license": "MIT",
   "icon": "./.claude-plugin/icon.png"
