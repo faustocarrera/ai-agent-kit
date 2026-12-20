@@ -10,13 +10,15 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
 | [`claude-md-refactor`](#claude-md-refactor) | Refactors a project `CLAUDE.md` for progressive disclosure |
 | [`discovery`](#discovery) | Writes an onboarding report for a repo, with every claim tagged by how it was verified |
+| [`text-for-humans`](#text-for-humans) | Writes or rewrites text in plain English that does not read as AI output, without inventing facts |
 | [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
 
 `calibrate`, `claude-md-refactor` and `unhobbling` work in two runs: the first writes a report and
 changes nothing else; after you review it (and edit or delete any proposal), a second run with
 `apply` makes the changes. `discovery` is read-only and has no `apply` run: it confirms its scope
 with you before writing. None has a default output folder: every report run asks where to save the
-report.
+report. `text-for-humans` writes no report: it rewrites text, and it is the only skill Claude may
+also use on its own, when you ask for plain English or less AI-sounding text.
 
 ## Install
 
@@ -282,6 +284,85 @@ flowchart TD
 
 Reports follow [`skills/discovery/references/template.md`](skills/discovery/references/template.md),
 and are never overwritten (`_2`, `_3`, ... on the same day).
+
+## text-for-humans
+
+**Rewrites** text so a person understands it on one read and does not take it for AI output. It
+combines the plain-English rules of [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical
+English (short sentences, active voice, condition before command, one word one meaning, terms
+defined at first use) with the 33
+[signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) that Wikipedia
+catalogs, a voice match from a writing sample, and an audit that no fact was invented.
+
+```
+/ai-agent-kit:text-for-humans docs/runbook.md
+```
+
+Input (illustrative):
+
+> It's worth noting that our new caching layer seamlessly integrates with existing services,
+> dramatically improving performance and paving the way for future scalability.
+
+Output:
+
+> The new cache works with the services you already run. Responses are faster.
+
+The source does not say how much faster, so the rewrite does not either.
+
+No script, no requirements: it is a prompt-only skill.
+
+### Usage
+
+```
+/ai-agent-kit:text-for-humans [<file path> | <text>] [strict] [check]
+```
+
+| Argument | Meaning |
+| --- | --- |
+| none | Asks for the text or a file, the register, and an optional sample of your writing |
+| `<text>` | Rewrites the pasted text and replies with what it found, the final text and the audit |
+| `<file path>` | Lists the changes it proposes, then rewrites the file in place once you confirm |
+| `strict` | Strict mode: the STE dictionary discipline on procedural and descriptive text |
+| `check` | Reports each violation (STE rule or AI pattern, the text, a rewrite) instead of rewriting |
+
+Another skill can call it as a step of its own draft (a PR description, a commit message): it then
+returns the final text only. It never touches code, commands, paths, frontmatter, data tables, URLs
+or Gherkin steps.
+
+### Registers
+
+Each passage is classified first, and the register decides which rules apply:
+
+| Register | Text | Rules |
+| --- | --- | --- |
+| Procedural | Steps, runbooks, error messages, UI copy, agent prompts | 20 words per sentence at most, imperative, condition first, no contractions, can/will/must only |
+| Descriptive | Docs, reference, reports, release notes | 25 words per sentence at most, one topic per paragraph, no contractions, "may" only where the source is uncertain |
+| Personal | Blog posts, essays, emails, chat, marketing copy | No caps, contractions allowed, the author's voice and opinions (never new facts) |
+
+Every register removes the AI patterns (puffery, AI vocabulary, em dashes, rule of three, filler,
+sycophancy) and keeps every claim of the source. A writing sample outranks the style rules, except
+the em-dash ban.
+
+### How a run works
+
+```mermaid
+flowchart TD
+    A["/ai-agent-kit:text-for-humans file or text"] --> B["Read in full, classify registers, calibrate voice"]
+    B --> C["Detect: AI patterns §1-33 and plain-English rule breaks"]
+    C --> D["False-positive check: drop isolated, defensible hits"]
+    D --> E["Draft: fix each named hit, keep every claim"]
+    E --> F["Audit: still reads as AI? any invented fact? self-check scan"]
+    F --> G{"Input"}
+    G -- "pasted text" --> H["Reply: findings, final text, audit"]
+    G -- "file" --> I["List changes, confirm, edit in place"]
+    G -- "another skill" --> J["Final text only"]
+```
+
+References: [`ai-patterns.md`](skills/text-for-humans/references/ai-patterns.md),
+[`word-swaps.md`](skills/text-for-humans/references/word-swaps.md),
+[`use-cases.md`](skills/text-for-humans/references/use-cases.md),
+[`rule-catalog.md`](skills/text-for-humans/references/rule-catalog.md) (Check mode) and
+[`strict-vocabulary.md`](skills/text-for-humans/references/strict-vocabulary.md) (Strict mode).
 
 ## unhobbling
 
