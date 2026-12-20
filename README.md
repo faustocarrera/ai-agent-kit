@@ -8,6 +8,7 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | Skill | What it does |
 | --- | --- |
 | [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
+| [`claude-md-refactor`](#claude-md-refactor) | Refactors a project `CLAUDE.md` for progressive disclosure |
 | [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
 
 Both work in two runs: the first writes a report and changes nothing else; after you review it
@@ -226,6 +227,19 @@ flowchart TD
 
 Reports follow [`skills/unhobbling/references/template.md`](skills/unhobbling/references/template.md),
 and are never overwritten (`_2`, `_3`, ... on the same day).
+
+## claude-md-refactor
+
+**Refactors** a project's root `CLAUDE.md` for progressive disclosure: it resolves contradictions
+with the user, keeps universal essentials at the root, groups detailed guidance into linked
+`docs/claude/` files, and reports redundant, vague, or overly obvious instructions.
+
+```
+/ai-agent-kit:claude-md-refactor [path/to/CLAUDE.md]
+```
+
+With no path, it uses `CLAUDE.md` at the current project root. It edits only the selected file and
+the `docs/claude/` files needed for the refactor.
 
 ## Development
 
