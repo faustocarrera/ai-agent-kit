@@ -9,11 +9,14 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | --- | --- |
 | [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
 | [`claude-md-refactor`](#claude-md-refactor) | Refactors a project `CLAUDE.md` for progressive disclosure |
+| [`discovery`](#discovery) | Writes an onboarding report for a repo, with every claim tagged by how it was verified |
 | [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
 
-All three work in two runs: the first writes a report and changes nothing else; after you review
-it (and edit or delete any proposal), a second run with `apply` makes the changes. None has a
-default output folder: every report run asks where to save the report.
+`calibrate`, `claude-md-refactor` and `unhobbling` work in two runs: the first writes a report and
+changes nothing else; after you review it (and edit or delete any proposal), a second run with
+`apply` makes the changes. `discovery` is read-only and has no `apply` run: it confirms its scope
+with you before writing. None has a default output folder: every report run asks where to save the
+report.
 
 ## Install
 
@@ -217,6 +220,67 @@ flowchart TD
 
 Reports follow
 [`skills/claude-md-refactor/references/template.md`](skills/claude-md-refactor/references/template.md),
+and are never overwritten (`_2`, `_3`, ... on the same day).
+
+## discovery
+
+**Onboards** you to a repo with one discovery report: architecture, directory map, runtime
+boundaries, a dependency diagram, the testing strategy, a local setup checklist, and how the
+codebase maps to a stack you already know. Every claim is tagged with how it was verified
+(`[file:line]`, `[command output]` or `[bullshit]`), following
+[`skills/discovery/references/no-bullshit.md`](skills/discovery/references/no-bullshit.md).
+
+```
+/ai-agent-kit:discovery ../payments-api
+```
+
+It asks for the project folder, the languages you know and a framework to compare against (or
+`none`), and the folder to save the report in. It shows the scope it found and waits for your OK,
+then writes the report and replies (illustrative):
+
+```
+reviews/2026-12-20_payments-api_discovery.md
+
+Shape: monorepo, 4 packages via pnpm · Boundaries: API, domain, persistence (no async jobs found)
+Docs vs code: 2 disagreements · Open questions: 3
+```
+
+No script, no requirements: it is a prompt-only skill.
+
+### Usage
+
+```
+/ai-agent-kit:discovery [<project folder>]
+```
+
+| Argument | Meaning |
+| --- | --- |
+| none | Asks for the project folder |
+| `<project folder>` | The repo to document, offered as the answer to confirm |
+
+Every run asks for the project folder, your stack and framework, and the save folder. The project
+folder can be a single repo, a monorepo, or a folder of repos (it asks which ones to cover; one
+report either way). The run is read-only on the project: it runs no setup, install, migration or
+test command, and the local setup checklist is sourced from files, never executed. No database is
+queried: the data model comes from committed schema, migration or model files.
+
+### How a run works
+
+```mermaid
+flowchart TD
+    A["/ai-agent-kit:discovery"] --> A2["Ask: project folder, your stack and framework, save folder"]
+    A2 --> B{"Shape?"}
+    B -- "folder of repos" --> Q["Ask which repos to cover"] --> C
+    B -- "single repo or monorepo" --> C["Read README, CLAUDE.md, AGENTS.md, docs, ADRs"]
+    C --> D["Research: structure, architecture, data model,<br/>testing, setup, one request end to end"]
+    D --> E["Show the scope, docs-vs-code disagreements, gaps"]
+    E --> F{"Scope OK?"}
+    F -- "change" --> E
+    F -- "yes" --> G["Self-check, then save FOLDER/DATE_repo_discovery.md"]
+    G --> H["You review: architecture, confidence loop, translation"]
+```
+
+Reports follow [`skills/discovery/references/template.md`](skills/discovery/references/template.md),
 and are never overwritten (`_2`, `_3`, ... on the same day).
 
 ## unhobbling
