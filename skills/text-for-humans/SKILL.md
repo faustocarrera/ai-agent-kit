@@ -1,7 +1,7 @@
 ---
 name: text-for-humans
-description: Writes or rewrites text so a person understands it on one read and does not take it for AI output. Combines plain-English rules from ASD-STE100 Simplified Technical English (short sentences, active voice, condition before command, one word one meaning, terms defined at first use) with 33 signs of AI writing (puffery, AI vocabulary, em dashes, rule of three, filler, sycophancy), a voice match from a writing sample, and an audit that no fact was invented. Works on pasted text, a file (proposes changes, rewrites in place after you confirm), or as a step inside another skill's draft. Use for docs, READMEs, runbooks, error messages, release notes, incident reports, commit and PR text, agent prompts, emails, blog posts and essays, and when the user says "plain English", "humanize", "de-slop", "sounds like AI", "make this readable", "layman's terms", "no jargon", "STE", or "write for non-native readers".
-argument-hint: "[<file path> | <text>] [strict] [check]"
+description: Writes or rewrites text so a person understands it on one read and does not take it for AI output. Combines plain-English rules from ASD-STE100 Simplified Technical English (short sentences, active voice, condition before command, one word one meaning, terms defined at first use) with 33 signs of AI writing (puffery, AI vocabulary, em dashes, rule of three, filler, sycophancy), a voice match from a writing sample, and an audit that no fact was invented. Works on pasted text, a file (proposes changes, rewrites in place after you confirm), or as a step inside another skill's draft, where the caller can force the register. Use for docs, READMEs, runbooks, error messages, release notes, incident reports, commit and PR text, agent prompts, emails, blog posts and essays, and when the user says "plain English", "humanize", "de-slop", "sounds like AI", "make this readable", "layman's terms", "no jargon", "STE", or "write for non-native readers".
+argument-hint: "[<file path> | <text>] [register=<procedural|descriptive|personal>] [strict] [check]"
 allowed-tools: Read, Edit, Write
 ---
 
@@ -22,11 +22,12 @@ $ARGUMENTS
 ```
 
 ```
-/ai-agent-kit:text-for-humans [<file path> | <text>] [strict] [check]
+/ai-agent-kit:text-for-humans [<file path> | <text>] [register=<procedural|descriptive|personal>] [strict] [check]
 ```
 
 - **`<file path>`**: rewrite that file. Read it fully first.
 - **`<text>`**: rewrite the text pasted in the message.
+- **`register=`**: one register for the whole text, instead of a register inferred per passage. A caller passes `register=personal` for persuasive writing, such as a business case, where the plain-English rules would strip the persuasion it needs.
 - **`strict`**: Strict mode (see Modes). Also on when the user names STE, ASD-STE100 or compliance.
 - **`check`**: report violations instead of rewriting (see Modes).
 
@@ -53,7 +54,7 @@ Classify each passage before you rewrite it. A document can mix registers: a REA
 | Descriptive | Explains: docs, reference, reports, release notes, incident reports | 25 words at most, one topic per paragraph, six sentences per paragraph at most | No | Neutral |
 | Personal | Blog posts, essays, opinion, emails, chat replies, marketing copy | No cap | Yes | The author's (Personality and Soul) |
 
-The length is a ceiling, not a target: vary it below the cap, because an even, mid-length cadence is itself an AI tell. Infer the register from the text and state the inference. Ask only when the text could be either reference material or personal writing and the answer would change the rewrite.
+The length is a ceiling, not a target: vary it below the cap, because an even, mid-length cadence is itself an AI tell. Unless `register=` sets it, infer the register from the text and state the inference. Ask only when the text could be either reference material or personal writing and the answer would change the rewrite.
 
 For an error message, a runbook, an incident report, release notes, a commit message, a prompt for an agent, or UI copy, read `references/use-cases.md` first. It names the register and the pattern for each.
 

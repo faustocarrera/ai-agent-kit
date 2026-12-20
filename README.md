@@ -314,7 +314,7 @@ No script, no requirements: it is a prompt-only skill.
 ### Usage
 
 ```
-/ai-agent-kit:text-for-humans [<file path> | <text>] [strict] [check]
+/ai-agent-kit:text-for-humans [<file path> | <text>] [register=<procedural|descriptive|personal>] [strict] [check]
 ```
 
 | Argument | Meaning |
@@ -322,6 +322,7 @@ No script, no requirements: it is a prompt-only skill.
 | none | Asks for the text or a file, the register, and an optional sample of your writing |
 | `<text>` | Rewrites the pasted text and replies with what it found, the final text and the audit |
 | `<file path>` | Lists the changes it proposes, then rewrites the file in place once you confirm |
+| `register=<name>` | Forces one register for the whole text, e.g. `register=personal` for a persuasive business case |
 | `strict` | Strict mode: the STE dictionary discipline on procedural and descriptive text |
 | `check` | Reports each violation (STE rule or AI pattern, the text, a rewrite) instead of rewriting |
 
