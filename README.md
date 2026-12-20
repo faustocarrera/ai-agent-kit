@@ -8,10 +8,11 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | Skill | What it does |
 | --- | --- |
 | [`calibrate`](#calibrate) | Documents a skill, sub-agent or command, checks its claims, proposes exact changes, and compares it with its previous calibration |
+| [`claude-md-refactor`](#claude-md-refactor) | Refactors a project `CLAUDE.md` for progressive disclosure |
 | [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
 
-Both work in two runs: the first writes a report and changes nothing else; after you review it
-(and edit or delete any proposal), a second run with `apply` makes the changes. Neither has a
+All three work in two runs: the first writes a report and changes nothing else; after you review
+it (and edit or delete any proposal), a second run with `apply` makes the changes. None has a
 default output folder: every report run asks where to save the report.
 
 ## Install
@@ -154,6 +155,69 @@ metrics.py --list                        # every skill, sub-agent and command it
 | Paths it names that do not exist | Path-looking text with no file behind it (placeholders such as `<name>` are ignored) |
 
 Exit codes: `0` ok, `1` the file does not exist at that revision, `2` usage error.
+
+## claude-md-refactor
+
+**Refactors** a project's `CLAUDE.md` for progressive disclosure: universal essentials stay at the
+root, topic guidance moves into `docs/claude/` files that the root links with a "read when" line,
+and redundant, vague or obvious instructions are proposed for deletion. Contradictions are settled
+with you before anything is planned, and nothing is deleted that the reviewed report does not list.
+
+```
+/ai-agent-kit:claude-md-refactor
+```
+
+It asks which folder to save the report in and which version of each contradiction to keep, writes
+the report, and replies (illustrative):
+
+```
+reviews/2026-12-20_my-app_claude-md-refactor.md
+
+CLAUDE.md (84 → 18 lines) · docs/claude/testing.md · docs/claude/git-workflow.md
+Deletions: 3 redundant · 2 too vague · 1 overly obvious · Contradictions: 1 resolved
+Next: review the report, then /ai-agent-kit:claude-md-refactor apply=reviews/2026-12-20_my-app_claude-md-refactor.md
+```
+
+No script, no requirements: it is a prompt-only skill.
+
+### Usage
+
+```
+/ai-agent-kit:claude-md-refactor [<path to CLAUDE.md>]
+/ai-agent-kit:claude-md-refactor apply[=<report path>]
+```
+
+| Argument | Meaning |
+| --- | --- |
+| none | `CLAUDE.md` at the project root, or `.claude/CLAUDE.md` (asks if both exist) |
+| `<path>` | That `CLAUDE.md` |
+| `apply=<path>` | Write the files that report proposes |
+| `apply` | The same, asking for the report's path |
+
+The report holds the full text of every proposed file, so you can edit them before applying. To keep
+a deletion candidate, add it to a proposed file and delete its row. `apply` stops if a contradiction
+is unresolved or if a file changed since the report was written. It edits only the target and its
+`docs/claude/` files, and never commits.
+
+### How a run works
+
+```mermaid
+flowchart TD
+    A["/ai-agent-kit:claude-md-refactor"] --> A2["Ask: which folder to save in"]
+    A2 --> B["Read CLAUDE.md, README, configs, CI, docs/claude/"]
+    B --> C{"Contradictions?"}
+    C -- "yes" --> Q["Ask which version to keep"] --> D
+    C -- "no" --> D["Classify: root / topic / deletion candidate"]
+    D --> E["Draft root + docs/claude/ files, with 'read when' links"]
+    E --> F["Self-check, then save FOLDER/DATE_project_claude-md-refactor.md"]
+    F --> G["You review and edit the report"]
+    G --> H["/ai-agent-kit:claude-md-refactor apply=path"]
+    H --> I["Write the files, report deletions and git diff --stat"]
+```
+
+Reports follow
+[`skills/claude-md-refactor/references/template.md`](skills/claude-md-refactor/references/template.md),
+and are never overwritten (`_2`, `_3`, ... on the same day).
 
 ## unhobbling
 
