@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-kit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "AI agent kit, a compilation of my AI skills",
   "author": {
     "name": "faustocarrera",
@@ -13,7 +13,6 @@
     "sub-agents",
     "review",
     "calibration",
-    "unhobbling",
     "audit",
     "prompt-engineering",
     "claude-md",
