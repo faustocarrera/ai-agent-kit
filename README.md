@@ -11,14 +11,16 @@ belong to any one of them. Every skill is invoked as `/ai-agent-kit:<skill>`.
 | [`claude-md-refactor`](#claude-md-refactor) | Refactors a project `CLAUDE.md` for progressive disclosure |
 | [`discovery`](#discovery) | Writes an onboarding report for a repo, with every claim tagged by how it was verified |
 | [`text-for-humans`](#text-for-humans) | Writes or rewrites text in plain English that does not read as AI output, without inventing facts |
-| [`unhobbling`](#unhobbling) | Audits a skill for structure that no longer helps current models, keeps what still earns its place, and proposes exact changes |
 
-`calibrate`, `claude-md-refactor` and `unhobbling` work in two runs: the first writes a report and
-changes nothing else; after you review it (and edit or delete any proposal), a second run with
+`calibrate` and `claude-md-refactor` work in two runs: the first writes a report and changes nothing
+else; after you review it (and edit or delete any proposal), a second run with
 `apply` makes the changes. `discovery` is read-only and has no `apply` run: it confirms its scope
 with you before writing. None has a default output folder: every report run asks where to save the
 report. `text-for-humans` writes no report: it rewrites text, and it is the only skill Claude may
 also use on its own, when you ask for plain English or less AI-sounding text.
+
+The `unhobbling` skill was removed in 0.6.0: use `/unhobbling:unhobbling <skill name>`, from the
+separate `unhobbling` plugin, instead.
 
 ## Install
 
@@ -363,78 +365,6 @@ References: [`ai-patterns.md`](skills/text-for-humans/references/ai-patterns.md)
 [`use-cases.md`](skills/text-for-humans/references/use-cases.md),
 [`rule-catalog.md`](skills/text-for-humans/references/rule-catalog.md) (Check mode) and
 [`strict-vocabulary.md`](skills/text-for-humans/references/strict-vocabulary.md) (Strict mode).
-
-## unhobbling
-
-**Audits** a skill for structure that was added for weaker models and now costs tokens, time or
-quality, following [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/).
-A pattern match is a candidate, not a verdict: approvals, safety boundaries, order the task depends
-on and domain knowledge are kept and listed as such, and anything uncertain is marked `test first`.
-
-```
-/ai-agent-kit:unhobbling release-notes
-```
-
-It asks which folder to save the report in, writes it, and replies (illustrative):
-
-```
-reviews/2026-12-08_release-notes_unhobbling.md
-
-Findings: 2 remove · 3 rewrite · 1 test first
-Top: 1. "CRITICAL: double-check the output" (SKILL.md:42, Boosters) · 2. ...
-Next: review the report, then /ai-agent-kit:unhobbling apply=reviews/2026-12-08_release-notes_unhobbling.md
-```
-
-No script, no requirements: it is a prompt-only skill.
-
-### Usage
-
-```
-/ai-agent-kit:unhobbling <name|path>
-/ai-agent-kit:unhobbling apply[=<report path>] [only=<finding numbers>]
-```
-
-| Argument | Meaning |
-| --- | --- |
-| `<name>` | A skill in `.claude/skills/`, in `skills/` when the project is a plugin, or in `~/.claude/skills/` |
-| `<path>` | A skill folder or `SKILL.md`, for anything else (a skill inside an installed plugin) |
-| `apply=<path>` | Apply that report's `remove` and `rewrite` findings |
-| `apply` | The same, asking for the report's path |
-| `only=1,3` | With `apply`: only these findings (the way to apply a `test first` one) |
-
-Every audit run asks for the folder to save the report in. With no name, an unknown name, or a name
-that matches more than one skill, it also lists the skills and asks which one.
-
-### How a run works
-
-```mermaid
-flowchart TD
-    A["/ai-agent-kit:unhobbling name"] --> A2["Ask: which folder to save in"]
-    A2 --> B{"Found exactly one skill?"}
-    B -- "no" --> Q["List the skills and ask"] --> B
-    B -- "yes" --> C["Read SKILL.md, references, scripts, agents,<br/>CLAUDE.md, AGENTS.md"]
-    C --> D["Match the patterns"]
-    D --> E["Findings: remove / rewrite / test first<br/>and Kept on purpose"]
-    E --> F["Self-check, then save FOLDER/DATE_name_unhobbling.md"]
-    F --> G["You review the report"]
-    G --> H["/ai-agent-kit:unhobbling apply=path"]
-    H --> I["Apply the findings, report applied and skipped"]
-    I --> J["Run the report's validation prompts before and after"]
-```
-
-| Pattern | Typical signs |
-| --- | --- |
-| Verification ritual | "double-check", repeated lookups |
-| Redundant review | a reviewer after each stage or tool call |
-| Reasoning scaffold | brainstorm tags, think tool, "write out your reasoning" |
-| Fixed process | a numbered order where order does not matter |
-| Narrow tools | single-purpose or overlapping tools and scripts |
-| Forced delegation | mandatory sub-agents, fixed specialist roles |
-| Distorted resources | tight token or turn budgets, no view of time |
-| Boosters | IMPORTANT, MUST, CRITICAL, "be extra careful" |
-
-Reports follow [`skills/unhobbling/references/template.md`](skills/unhobbling/references/template.md),
-and are never overwritten (`_2`, `_3`, ... on the same day).
 
 ## Development
 
